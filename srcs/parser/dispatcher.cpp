@@ -2,6 +2,7 @@
 
 Dispatch::Dispatch(const std::string &pass, ClientService &clients, ChannelService &channels, MessagingService &messaging) : serverPass(pass), clientService(clients), channelService(channels), messagingService(messaging)
 {
+    _disconnectClient = false;
     _handlers["CAP"] = &Dispatch::HandleCap;
     _handlers["PASS"] = &Dispatch::HandlePass;
     _handlers["NICK"] = &Dispatch::HandleNick;
@@ -157,14 +158,34 @@ void Dispatch::HandlePing(std::size_t clientID, const t_message &msg)
     messagingService.notify(clientID,clientID,":ircserv PONG ircserv :" + token + "\r\n");
 }
 
+void Dispatch::HandleQuit(std::size_t clientID, const t_message &msg)
+{
+    Client &client = clientService.getClientByID(clientID);
+    std::string reason;
+    if(!msg.trail.empty())
+        reason = msg.trail;
+    else if(!msg.param.empty())
+        reason = msg.param[0];
+    else
+        reason = Config::GOODBYE_MESSAGE;
+    if(client.isRegistered())
+        messagingService.broadcast(clientID,":" + client.getNickName() + "!" + client.getUserName() + "@" + client.getHostName() + " QUIT :" + reason + "\r\n");
+    messagingService.notify(clientID,clientID,"ERROR :Closing Link: " + client.getHostName() + " (" + reason + ")\r\n");
+    _disconnectClient = true;
+}
+
+
+
+
 static bool isPreRegCommand(const std::string &msg)
 {
     return (msg == "CAP" || msg == "PASS" || msg == "NICK" ||
             msg == "USER" || msg == "PING" || msg == "QUIT");
 }
 
-void Dispatch::execute(std::size_t clientID, const t_message &msg)
+bool Dispatch::execute(std::size_t clientID, const t_message &msg)
 {
+    _disconnectClient = false;
     if(!msg.valid || msg.command.empty() || !clientService.hasClient(clientID))
         return;
     std::map<std::string, CommandHandler>::iterator it = _handlers.find(msg.command);
@@ -185,4 +206,5 @@ void Dispatch::execute(std::size_t clientID, const t_message &msg)
         }
     }
     (this->*(it->second))(clientID, msg);
+    return(_disconnectClient);
 }

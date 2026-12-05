@@ -15,7 +15,7 @@ EventHandler::EventHandler(const std::string& pass):
 serverPass(pass),
 connectionController(connectionService, clientService, channelService, pollfdManager, bufferingService),
 messagingService(clientService, channelService, pollfdManager, bufferingService),
-chatController(clientService, channelService, messagingService, connectionController)
+chatController(clientService, channelService, messagingService, connectionController),disp(serverPass,clientService, channelService, messagingService)
 {}
 
 
@@ -95,7 +95,6 @@ void EventHandler::connectHandler(std::size_t sfd)
 
 void EventHandler::disconnectHandler(std::size_t cfd)
 {
-    // TODO : notify all channels that client it leaving before remove client and connection .
     chatController.announceQuitting(cfd);
     connectionController.disconnect(cfd);
 }
@@ -131,11 +130,17 @@ void EventHandler::readHandler(std::size_t cfd)
         disconnectHandler(cfd);
         return;
     }
-    if (bufferingService.hasFrame(cfd))
-        Logger::getInstance().echo("WE HAVE FRAME NEED TO BE PARSED HERE !");
-    // parse command and Produce output and set that pollfd has something to send .
-    else
-        Logger::getInstance().echo("WE HAVE DATA DOES NOT FORM A FRAME AND TO SMALL TO EXHAUSTED BUFFER !");
+    while (bufferingService.hasFrame(cfd))
+    {
+        std::string buf = bufferingService.getNextRFrame(cfd);
+        t_message msg = parser::ParseLine(buf);
+        if(disp.execute(cfd,msg))
+        {
+            writeHandler(cfd);
+            connectionController.disconnect(cfd);
+            return;
+        }
+    }
 }
 
 

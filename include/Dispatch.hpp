@@ -17,12 +17,16 @@ class Dispatch
         Dispatch();
         Dispatch(const Dispatch&cpy);
         Dispatch& operator=(const Dispatch&op);
+
         typedef void (Dispatch::*CommandHandler)(std::size_t clientID, const t_message &msg);
+
         const std::string &serverPass;
         ClientService &clientService;
         ChannelService &channelService;
         MessagingService &messagingService;
         std::map<std::string, CommandHandler> _handlers;
+        bool _disconnectClient;
+
         //authConnectio
         void HandleCap(std::size_t clientID, const t_message &msg);
         void HandlePass(std::size_t clientID, const t_message &msg);
@@ -47,7 +51,7 @@ class Dispatch
     public: 
         Dispatch(const std::string &pass, ClientService &clients, ChannelService &channels, MessagingService &messaging);
         ~Dispatch();
-        void execute(std::size_t clientID, const t_message &msg);
+        bool execute(std::size_t clientID, const t_message &msg);
         std::string getTarget(const Client &client) const;
 };
 

@@ -26,5 +26,5 @@ class parser
         //msg extraction
         std::vector<std::string> ExtractLines(std::string& buffer);
         //parser
-        t_message ParseLine(const std::string& buffer);
+        static t_message ParseLine(const std::string& buffer);
 };

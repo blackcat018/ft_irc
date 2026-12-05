@@ -90,3 +90,18 @@ bool ClientService::isNickNameInUse(const std::string& nick, std::size_t exclude
     }
     return false;
 }
+
+bool ClientService::getClientIDByNick(const std::string& nick, std::size_t& outID)const
+{
+    for (std::map<std::size_t, Client *>::const_iterator it = clients.begin(); it != clients.end(); ++it)
+    {
+        if (it->second == NULL || !it->second->isRegistered())
+            continue;
+        if (equalsIgnoreCase(it->second->getNickName() , nick))
+        {
+            outID = it->first;
+            return true;
+        }
+    }
+    return false;
+}

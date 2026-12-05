@@ -2,6 +2,8 @@
 #define EVENTHANDLER_HPP
 
 #include <cstddef>
+#include "parser.hpp"
+#include "Dispatch.hpp"
 #include "PollfdManager.hpp"
 #include "ClientService.hpp"
 #include "ConnectionService.hpp"
@@ -24,6 +26,7 @@ class EventHandler
         ConnectionController    connectionController;
         MessagingService        messagingService;
         ChatController          chatController;
+        Dispatch                disp;
         EventHandler(const EventHandler&);
         EventHandler& operator=(EventHandler&);
     public:

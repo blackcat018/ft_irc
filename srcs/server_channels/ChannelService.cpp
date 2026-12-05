@@ -135,6 +135,12 @@ bool ChannelService::unSubscribeAll(std::size_t clientID)
     }
     return true;
 }
+            /*⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️⬆️
+            calling unSubscribe while iterating through 
+            channels calls channels.erase(cha) 
+            when the last user leaves,
+            which invalidates the map iterator it++
+            */
 
 // Unsubscribe a client
 bool ChannelService::unSubscribe(std::size_t channelID, std::size_t clientID)
