@@ -1,0 +1,188 @@
+#include "Dispatch.hpp"
+
+Dispatch::Dispatch(const std::string &pass, ClientService &clients, ChannelService &channels, MessagingService &messaging) : serverPass(pass), clientService(clients), channelService(channels), messagingService(messaging)
+{
+    _handlers["CAP"] = &Dispatch::HandleCap;
+    _handlers["PASS"] = &Dispatch::HandlePass;
+    _handlers["NICK"] = &Dispatch::HandleNick;
+    _handlers["USER"] = &Dispatch::HandleUser;
+    _handlers["QUIT"] = &Dispatch::HandleQuit;
+    _handlers["PING"] = &Dispatch::HandlePing;
+    _handlers["PRIVMSG"] = &Dispatch::HandlePrivmsg;
+    _handlers["NOTICE"] = &Dispatch::HandleNotice;
+    _handlers["JOIN"] = &Dispatch::HandleJoin;
+    _handlers["PART"] = &Dispatch::HandlePart;
+    _handlers["KICK"] = &Dispatch::HandleKick;
+    _handlers["TOPIC"] = &Dispatch::HandleTopic;
+    _handlers["INVITE"] = &Dispatch::HandleInvite;
+    _handlers["MODE"] = &Dispatch::HandleMode;
+}
+
+Dispatch::~Dispatch(){}
+
+//Handshake
+
+std::string Dispatch::getTarget(const Client& client) const
+{
+    std::string target;
+    if (client.getNickName().empty())
+        target = "*";
+    else
+        target = client.getNickName();
+    return target;
+}
+
+void Dispatch::HandleCap(std::size_t clientID, const t_message &msg)
+{
+    if(msg.param.empty())
+        return;
+    if(msg.param[0] == "LS")
+    {
+        Client &client = clientService.getClientByID(clientID);
+        std::string target = getTarget(client);
+        messagingService.notify(clientID,clientID,":ircserv CAP " + target + " LS :\r\n");
+    }
+}
+
+void Dispatch::HandlePass(std::size_t clientID, const t_message &msg)
+{
+    Client &client = clientService.getClientByID(clientID);
+    std::string target = getTarget(client);
+    if(client.isRegistered() || client.isSigned()){
+        messagingService.notify(clientID,clientID,":ircserv 462 " + target + " :You may not reregister\r\n");
+        return;
+    }
+    if(msg.param.empty() || msg.param[0].empty())
+    {
+        messagingService.notify(clientID,clientID,":ircserv 461 " + target + " PASS :Not enough parameters\r\n");
+        return;
+    }
+    if(msg.param[0] != serverPass)
+    {
+        messagingService.notify(clientID,clientID,":ircserv 464 " + target + " :Password incorrect\r\n");
+        return;
+    }
+    client.doSignup();
+}
+
+void Dispatch::tryFinishRegistration(std::size_t clientID)
+{
+    Client &client = clientService.getClientByID(clientID);
+    // std::string target = getTarget(client);
+    if(client.isSigned() && !client.isRegistered() && !client.getNickName().empty() && !client.getUserName().empty())
+    {
+        client.doRegister();
+        messagingService.notify(clientID,clientID,":ircserv 001 " + client.getNickName() + " :" + Config::WELCOME_MESSAGE + "\r\n");
+    }
+}
+
+void Dispatch::HandleNick(std::size_t clientID, const t_message &msg)
+{
+    Client &client = clientService.getClientByID(clientID);
+    std::string target = getTarget(client);
+    if(!client.isSigned())
+    {
+        messagingService.notify(clientID,clientID,":ircserv 451 * :You have not registered\r\n");
+        return;
+    }
+    if(msg.param.empty() || msg.param[0].empty())
+    {
+        messagingService.notify(clientID,clientID,":ircserv 431 " + target + " :No nickname given\r\n");
+        return;
+    }
+    if(clientService.isNickNameInUse(msg.param[0], clientID))
+    {
+        messagingService.notify(clientID,clientID,":ircserv 433 " + target + " " + msg.param[0] + " :Nickname is already in use\r\n");
+        return;
+    }
+    std::string oldNick = client.getNickName();
+    try
+    {
+        client.setNickName(msg.param[0]);
+    }
+    catch(...)
+    {
+        messagingService.notify(clientID,clientID,":ircserv 432 " + target + " " + msg.param[0] + " :Erroneous nickname\r\n");
+        return;
+    }
+    if(client.isRegistered())
+    {
+        messagingService.notify(clientID,clientID,":" + oldNick + "!" + client.getUserName() + "@" + client.getHostName() + " NICK :" + msg.param[0] + "\r\n");
+        messagingService.broadcast(clientID,":" + oldNick + "!" + client.getUserName() + "@" + client.getHostName() + " NICK :" + msg.param[0] + "\r\n");
+    }
+    tryFinishRegistration(clientID);
+}
+
+void Dispatch::HandleUser(std::size_t clientID, const t_message &msg)
+{
+    Client &client = clientService.getClientByID(clientID);
+    std::string target = getTarget(client);
+    if(!client.isSigned())
+    {
+        messagingService.notify(clientID,clientID,":ircserv 451 * :You have not registered\r\n");
+        return;
+    }
+    if(client.isRegistered())
+    {
+        messagingService.notify(clientID,clientID,":ircserv 462 " + target + " :You may not reregister\r\n");
+        return;
+    }
+    if(!((msg.param.size() >= 3 && !msg.trail.empty()) || msg.param.size() >= 4))
+    {
+        messagingService.notify(clientID,clientID,":ircserv 461 " + target + " USER :Not enough parameters\r\n");
+        return;
+    }
+    client.setUserName(msg.param[0]);
+    if(!msg.trail.empty())
+        client.setHostUser(msg.trail);
+    else
+        client.setHostUser(msg.param[3]);
+    tryFinishRegistration(clientID);
+}
+
+void Dispatch::HandlePing(std::size_t clientID, const t_message &msg)
+{
+    Client &client = clientService.getClientByID(clientID);
+    std::string target = getTarget(client);
+    if((msg.param.empty() || msg.param[0].empty()) && msg.trail.empty())
+    {
+        messagingService.notify(clientID,clientID,":ircserv 409 " + target + " :No origin specified\r\n");
+        return;
+    }
+    std::string token;
+    if(!msg.trail.empty())
+        token = msg.trail;
+    else
+        token = msg.param[0];
+    messagingService.notify(clientID,clientID,":ircserv PONG ircserv :" + token + "\r\n");
+}
+
+static bool isPreRegCommand(const std::string &msg)
+{
+    return (msg == "CAP" || msg == "PASS" || msg == "NICK" ||
+            msg == "USER" || msg == "PING" || msg == "QUIT");
+}
+
+void Dispatch::execute(std::size_t clientID, const t_message &msg)
+{
+    if(!msg.valid || msg.command.empty() || !clientService.hasClient(clientID))
+        return;
+    std::map<std::string, CommandHandler>::iterator it = _handlers.find(msg.command);
+    if (it == _handlers.end())
+    {
+        Client &client = clientService.getClientByID(clientID);
+        std::string target = getTarget(client);
+        messagingService.notify(clientID, clientID, ":ircserv 421 " + target + " " + msg.command + " :Unknown command\r\n");
+        return;
+    }
+    Client &client = clientService.getClientByID(clientID);
+    if (!client.isRegistered())
+    {
+        if(!isPreRegCommand(msg.command))
+        {
+            messagingService.notify(clientID, clientID, ":ircserv 451 * :You have not registered\r\n");
+            return;
+        }
+    }
+    (this->*(it->second))(clientID, msg);
+}
