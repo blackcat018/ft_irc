@@ -17,7 +17,7 @@ void ChatController::announceLeaving(std::size_t id, std::size_t channelID)
 {
     (void)id;
     (void)channelID;
-    //TODO : check if registered and if signed up .
+    //TODO : check if registered and if signed up . 
 
 }
 

@@ -12,7 +12,7 @@ YELLOW = \033[1;33m
 PURPLE = \033[1;34m
 RESET = \033[0m
 
-# SOURCES
+# SOURCES 
 BUILD_DIR = build
 HPP =	include/Config.hpp \
 		include/Utils.hpp \
