@@ -43,11 +43,11 @@ class Dispatch
         void HandleNotice(std::size_t clientID, const t_message &msg);
         //channels
         void HandleJoin(std::size_t clientID, const t_message &msg);
-        // void HandlePart(std::size_t clientID, const t_message &msg);
+        void HandlePart(std::size_t clientID, const t_message &msg);
         // //Control
-        // void HandleKick(std::size_t clientID, const t_message &msg);
-        // void HandleTopic(std::size_t clientID, const t_message &msg);
-        // void HandleInvite(std::size_t clientID, const t_message &msg);
+        void HandleKick(std::size_t clientID, const t_message &msg);
+        void HandleTopic(std::size_t clientID, const t_message &msg);
+        void HandleInvite(std::size_t clientID, const t_message &msg);
         // void HandleMode(std::size_t clientID, const t_message &msg);
         //helper funcs
         void tryFinishRegistration(std::size_t clientID);
