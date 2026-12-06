@@ -488,6 +488,54 @@ void Dispatch::HandleInvite(std::size_t clientID, const t_message &msg)
     messagingService.notify(clientID, targetID, ":" + nick + "!" + client.getUserName() + "@" + client.getHostName() + " INVITE " + msg.param[0] + " :" + msg.param[1] + "\r\n");
 }
 
+void Dispatch::HandleKick(std::size_t clientID, const t_message &msg)
+{
+    Client& client = clientService.getClientByID(clientID);
+    std::string nick = client.getNickName();
+    if(msg.param.size() < 2 || msg.param[0].empty() || msg.param[1].empty())
+    {
+        messagingService.notify(clientID,clientID,":ircserv 461 " + nick + " KICK :Not enough parameters\r\n");
+        return;
+    }
+    std::size_t chanID = channelService.getChannelID(msg.param[0]);
+    if(chanID == 0)
+    {
+        messagingService.notify(clientID,clientID,":ircserv 403 " + nick + " " + msg.param[0] + " :No such channel\r\n");
+        return;
+    }
+    if(!channelService.isSubscribed(chanID, clientID))
+    {
+        messagingService.notify(clientID,clientID,":ircserv 442 " + nick + " " + msg.param[0] + " :You're not on that channel\r\n");
+        return;
+    }
+    if(!channelService.isModerator(chanID, clientID))
+    {
+        messagingService.notify(clientID,clientID,":ircserv 482 " + nick + " " + msg.param[0] + " :You're not channel operator\r\n");
+        return;
+    }
+    std::string reason = !msg.trail.empty() ? msg.trail : (msg.param.size() > 2 ? msg.param[2] : nick);
+    std::vector<std::string> targets = split(msg.param[1], ',');
+    for(size_t i = 0; i < targets.size(); i++)
+    {
+        std::size_t targetID = 0;
+        if(!clientService.getClientIDByNick(targets[i], targetID))
+        {
+            messagingService.notify(clientID,clientID,":ircserv 401 " + nick + " " + targets[i] + " :No such nick/channel\r\n");
+            continue;
+        }
+        if(!channelService.isSubscribed(chanID, targetID))
+        {
+            messagingService.notify(clientID,clientID,":ircserv 441 " + nick + " " + targets[i] + " " + msg.param[0] + " :They aren't on that channel\r\n");
+            continue;  
+        }
+        std::string kickMsg = ":" + nick + "!" + client.getUserName() + "@" + client.getHostName() + " KICK " + msg.param[0] + " " + targets[i] + " :" + reason + "\r\n";
+        messagingService.notify(clientID, clientID, kickMsg);
+        messagingService.broadcast(clientID, chanID, kickMsg);
+        channelService.removeModerator(chanID, targetID);
+        channelService.unSubscribe(chanID, targetID);
+    }
+}
+
 
 static bool isPreRegCommand(const std::string &msg)
 {
