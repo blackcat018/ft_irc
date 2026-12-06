@@ -62,7 +62,7 @@ std::string BufferingService::getNextRFrame(std::size_t id)
         return "";
     std::size_t offset = it->second.find(Config::FRAME_DELIMITER);
     std::string frame = it->second.substr(0, offset);
-    it->second = it->second.substr(offset + 1);
+    it->second = it->second.substr(offset + Config::FRAME_DELIMITER.length());
     return frame;
 }
 

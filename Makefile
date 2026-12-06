@@ -26,6 +26,7 @@ HPP =	include/Config.hpp \
 		include/Logger.hpp \
 		include/Connection.hpp \
 		include/ConnectionService.hpp \
+		include/ConnectionController.hpp \
 		include/Client.hpp \
 		include/ClientService.hpp \
 		include/BufferingService.hpp \
@@ -33,8 +34,11 @@ HPP =	include/Config.hpp \
 		include/Channel.hpp \
 		include/ChannelService.hpp \
 		include/MessagingService.hpp \
-		include/ConnectionService.hpp \
-		include/Bot.hpp
+		include/Messenger.hpp \
+		include/ChatController.hpp \
+		include/Bot.hpp \
+		include/parser.hpp \
+		include/Dispatch.hpp
 
 MAIN =	srcs/server_channels/main.cpp \
 		srcs/server_channels/Config.cpp \
@@ -59,7 +63,9 @@ MAIN =	srcs/server_channels/main.cpp \
 		srcs/server_channels/ConnectionController.cpp \
 		srcs/server_channels/Bot.cpp \
 		srcs/server_channels/Messenger.cpp \
-		srcs/server_channels/ChatController.cpp
+		srcs/server_channels/ChatController.cpp \
+		srcs/parser/parser.cpp \
+		srcs/parser/dispatcher.cpp
 
 SRCS = $(MAIN)
 
@@ -92,4 +98,4 @@ run : $(NAME)
 
 re : fclean all
 
-.PHONY: all clean fclean re runtest%
+.PHONY: all clean fclean re run

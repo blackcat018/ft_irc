@@ -11,12 +11,12 @@ Dispatch::Dispatch(const std::string &pass, ClientService &clients, ChannelServi
     _handlers["PING"] = &Dispatch::HandlePing;
     _handlers["PRIVMSG"] = &Dispatch::HandlePrivmsg;
     _handlers["NOTICE"] = &Dispatch::HandleNotice;
-    _handlers["JOIN"] = &Dispatch::HandleJoin;
-    _handlers["PART"] = &Dispatch::HandlePart;
-    _handlers["KICK"] = &Dispatch::HandleKick;
-    _handlers["TOPIC"] = &Dispatch::HandleTopic;
-    _handlers["INVITE"] = &Dispatch::HandleInvite;
-    _handlers["MODE"] = &Dispatch::HandleMode;
+    // _handlers["JOIN"] = &Dispatch::HandleJoin;
+    // _handlers["PART"] = &Dispatch::HandlePart;
+    // _handlers["KICK"] = &Dispatch::HandleKick;
+    // _handlers["TOPIC"] = &Dispatch::HandleTopic;
+    // _handlers["INVITE"] = &Dispatch::HandleInvite;
+    // _handlers["MODE"] = &Dispatch::HandleMode;
 }
 
 Dispatch::~Dispatch(){}
@@ -256,14 +256,14 @@ bool Dispatch::execute(std::size_t clientID, const t_message &msg)
 {
     _disconnectClient = false;
     if(!msg.valid || msg.command.empty() || !clientService.hasClient(clientID))
-        return;
+        return _disconnectClient;
     std::map<std::string, CommandHandler>::iterator it = _handlers.find(msg.command);
     if (it == _handlers.end())
     {
         Client &client = clientService.getClientByID(clientID);
         std::string target = getTarget(client);
         messagingService.notify(clientID, clientID, ":ircserv 421 " + target + " " + msg.command + " :Unknown command\r\n");
-        return;
+        return _disconnectClient;
     }
     Client &client = clientService.getClientByID(clientID);
     if (!client.isRegistered())
@@ -271,7 +271,7 @@ bool Dispatch::execute(std::size_t clientID, const t_message &msg)
         if(!isPreRegCommand(msg.command))
         {
             messagingService.notify(clientID, clientID, ":ircserv 451 * :You have not registered\r\n");
-            return;
+            return _disconnectClient;
         }
     }
     (this->*(it->second))(clientID, msg);
