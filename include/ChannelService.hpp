@@ -24,7 +24,7 @@ class ChannelService
         ~ChannelService();
 
 
-        bool addChannel(const std::string& name, std::size_t ownerId);
+        void addChannel(const std::string& name, const std::string& topic, std::size_t ownerId);
         bool removeChannel(std::size_t channelID);
         std::size_t getChannelID(const std::string&) const;
         bool hasChannel(const std::string& name) const;

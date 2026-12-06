@@ -7,6 +7,9 @@
 #include "parser.hpp"
 #include "Client.hpp"
 #include "ClientService.hpp"
+#include "Utils.hpp"
+#include "Channel.hpp"
+#include "ChannelService.hpp"
 #include <string>
 #include <map>
 #include <vector>
@@ -39,7 +42,7 @@ class Dispatch
         void HandlePrivmsg(std::size_t clientID, const t_message &msg);
         void HandleNotice(std::size_t clientID, const t_message &msg);
         //channels
-        // void HandleJoin(std::size_t clientID, const t_message &msg);
+        void HandleJoin(std::size_t clientID, const t_message &msg);
         // void HandlePart(std::size_t clientID, const t_message &msg);
         // //Control
         // void HandleKick(std::size_t clientID, const t_message &msg);

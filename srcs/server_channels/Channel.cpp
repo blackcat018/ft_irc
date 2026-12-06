@@ -1,7 +1,7 @@
 #include "Channel.hpp"
 #include "Exception.hpp"
 #include "Validator.hpp"
-
+#include "Config.hpp"
 
 Channel::Channel(const std::string& name, const std::string& topic, const std::string& key, std::size_t limit, const std::string& modes):
 name(name),
@@ -16,10 +16,16 @@ modes(modes)
 
 
 
-Channel::Channel(const std::string& name):
-name(name)
+Channel::Channel(const std::string& name, const std::string& topic):
+name(name),
+topic(topic),
+key(Config::CHANNEL_DEFAULT_KEY),
+limit(Config::CHANNEL_DEFAULT_SUBSCRIBERS_LIMIT),
+modes(Config::CHANNEL_DEFAULT_MODES)
 {
     Validator::validateChannelName(name);
+    Validator::validateChannelTopic(topic);
+
 }
 
 Channel::~Channel(){}

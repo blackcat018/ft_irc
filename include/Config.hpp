@@ -20,6 +20,7 @@ class Config
         Config(const Config&);
         Config& operator=(Config&);
         ~Config();
+        static std::string          SERVER_NAME;
     public:
         static const enum Level     LOG_LEVEL = DEBUG;
         static const std::string    FRAME_DELIMITER;
@@ -29,6 +30,10 @@ class Config
         static const std::size_t    USER_NICKNAME_LIMIT = 9;
         static const std::size_t    CHANNEL_NAME_LIMIT = 128;
         static const std::size_t    CHANNEL_TOPIC_LIMIT = 256;
+        static const std::size_t    CHANNEL_DEFAULT_SUBSCRIBERS_LIMIT = 1024;
+        static const std::string    CHANNEL_DEFAULT_KEY;
+        static const std::string    CHANNEL_DEFAULT_MODES;
+        static const std::size_t    CLIENT_NICKNAME_LIMIT = 9;
         static const std::string    C_BLACK;
         static const std::string    C_RED;
         static const std::string    C_GREEN;
@@ -40,7 +45,12 @@ class Config
         static const std::string    WELCOME_MESSAGE;
         static const std::string    GOODBYE_MESSAGE;
         static const std::string    BUFFER_EXHAUSTED_MESSAGE;
-
+        static const std::string    CRLF;
+        static const std::string    SERVER_UP_MESSAGE;
+        static const std::string    SERVER_DOWN_MESSAGE;
+        static const std::string&   getServerName(void);
+        static void                 setServerName(const std::string&);
+        static const std::string    ENVALID;
 };
 
 

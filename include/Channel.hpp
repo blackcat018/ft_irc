@@ -15,7 +15,7 @@ class Channel
         Channel(const Channel&);
         Channel& operator=(const Channel&);
     public:
-        Channel(const std::string& name);
+        Channel(const std::string& name, const std::string& topic);
         Channel(const std::string& name, const std::string& topic, const std::string& key, std::size_t limit, const std::string& modes);
         ~Channel();
         const std::string& getChannelName(void) const;

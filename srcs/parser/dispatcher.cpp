@@ -11,7 +11,7 @@ Dispatch::Dispatch(const std::string &pass, ClientService &clients, ChannelServi
     _handlers["PING"] = &Dispatch::HandlePing;
     _handlers["PRIVMSG"] = &Dispatch::HandlePrivmsg;
     _handlers["NOTICE"] = &Dispatch::HandleNotice;
-    // _handlers["JOIN"] = &Dispatch::HandleJoin;
+    _handlers["JOIN"] = &Dispatch::HandleJoin;
     // _handlers["PART"] = &Dispatch::HandlePart;
     // _handlers["KICK"] = &Dispatch::HandleKick;
     // _handlers["TOPIC"] = &Dispatch::HandleTopic;
@@ -244,6 +244,120 @@ void Dispatch::HandleNotice(std::size_t clientID, const t_message &msg)
 {
     sendToTarget(clientID, msg, true);
 }
+
+static std::vector<std::string> split(const std::string& str, char delim)
+{
+    std::vector<std::string> res;
+    if (str.empty())
+        return res;
+    std::size_t start = 0;
+    std::size_t end = str.find(delim);
+    while (end != std::string::npos)
+    {
+        res.push_back(str.substr(start, end - start));
+        start = end + 1;
+        end = str.find(delim, start);
+    }
+    res.push_back(str.substr(start));
+    return res;
+}
+
+static bool validateChan(const std::string& name)
+{
+    if (name.empty() || Utils::isAllWhitespace(name))
+        return false;
+    if (name.size() > Config::CHANNEL_NAME_LIMIT)
+        return false;
+    if (name.at(0) != '#' && name.at(0) != '&')
+        return false;
+    if (name.find('\a') != std::string::npos)
+        return false;
+    if (name.find(',') != std::string::npos)
+        return false;
+    if (Utils::hasWhiteSpace(name))
+        return false;
+    if (name.size() < 2)
+        return false;
+    return true;
+}
+
+void Dispatch::HandleJoin(std::size_t clientID, const t_message &msg)
+{
+    Client &client = clientService.getClientByID(clientID);
+    std::string nick = client.getNickName();
+
+    if(msg.param.empty()||msg.param[0].empty())
+    {
+        messagingService.notify(clientID,clientID,":ircserv 461 " + nick + " JOIN :Not enough parameters\r\n");
+        return;
+    }
+    std::vector<std::string> chans = split(msg.param[0],',');
+    std::vector<std::string> keys;
+    if(msg.param.size() > 1)
+        keys = split(msg.param[1],',');
+    for(size_t i = 0; i<chans.size();i++)
+    {
+        if(!validateChan(chans[i]))
+        {
+            messagingService.notify(clientID,clientID,":ircserv 403 " + nick + " " + chans[i] + " :No such channel\r\n");
+            continue;
+        }
+        std::size_t chanID = channelService.getChannelID(chans[i]);
+        if (chanID == 0)
+        {
+            channelService.addChannel(chans[i], "Welcome to " + chans[i], clientID);
+            chanID = channelService.getChannelID(chans[i]);
+        }
+        else
+        {
+            if(channelService.isSubscribed(chanID, clientID))
+                continue;
+            Channel &channy = channelService.getChannelByID(chanID);
+            std::string key = (i < keys.size()) ? keys[i] : "";
+            const std::string &modes = channy.getChannelModes();//TODO completer the modes later on!
+            if(modes.find('i') != std::string::npos && !channelService.isInvited(chanID, clientID))
+            {
+                messagingService.notify(clientID,clientID,":ircserv 473 " + nick + " " + chans[i] + " :Cannot join channel (+i)\r\n");
+                continue;
+            }
+            if(modes.find('k') != std::string::npos && key != channy.getChannelKey())
+            {
+                messagingService.notify(clientID,clientID,":ircserv 475 " + nick + " " + chans[i] + " :Cannot join channel (+k)\r\n");
+                continue;
+            }
+            if(modes.find('l') != std::string::npos && channelService.getAllSubscribers(chanID).size() >= channy.getChannelLimit())
+            {
+                messagingService.notify(clientID,clientID,":ircserv 471 " + nick + " " + chans[i] + " :Cannot join channel (+l)\r\n");
+                continue;
+            }
+            channelService.subscribe(chanID, clientID);
+            channelService.unInvite(chanID, clientID);
+            messagingService.broadcast(clientID, chanID, ":" + nick + "!" + client.getUserName() + "@" + client.getHostName() + " JOIN " + chans[i] + "\r\n");
+        }
+        std::string joinMsg = ":" + nick + "!" + client.getUserName() + "@" + client.getHostName() + " JOIN " + chans[i] + "\r\n";
+        messagingService.notify(clientID, clientID, joinMsg);
+        Channel &chan = channelService.getChannelByID(chanID);
+        if(!chan.getChannelTopic().empty())
+        {
+            messagingService.notify(clientID,clientID,":ircserv 332 " + nick + " " + chans[i] + " :" + chan.getChannelTopic() + "\r\n");
+        }
+        const std::vector<std::size_t> &subs = channelService.getAllSubscribers(chanID);
+        std::string namesList;
+
+        for (std::size_t j = 0; j < subs.size(); ++j)
+        {
+            if (!namesList.empty())
+                namesList += " ";
+            if (channelService.isModerator(chanID, subs[j]))
+                namesList += "@";
+            namesList += clientService.getClientByID(subs[j]).getNickName();
+        }
+        messagingService.notify(clientID, clientID, ":ircserv 353 " + nick + " = " + chans[i] + " :" + namesList + "\r\n");
+        messagingService.notify(clientID, clientID, ":ircserv 366 " + nick + " " + chans[i] + " :End of /NAMES list\r\n");  
+    }
+
+}
+
 
 
 static bool isPreRegCommand(const std::string &msg)

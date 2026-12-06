@@ -12,7 +12,11 @@ class Utils
         static int  atoi(const std::string& number);
         static std::string  itoa(int number);
         static bool hasWhiteSpace(const std::string& str);
-
+        static bool isNickSpecial(char c);
+        static bool startWith(const std::string& str, const std::string& prefix);
+        static bool endWith(const std::string& str, const std::string& suffix);
+        static std::string WrapWith(const std::string& str, const std::string& edges);
+        static std::string WrapWith(const std::string& str, const std::string& prefix, const std::string& suffix);
 };
 
 
