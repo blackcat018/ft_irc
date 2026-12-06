@@ -46,8 +46,9 @@ class Dispatch
         void HandleTopic(std::size_t clientID, const t_message &msg);
         void HandleInvite(std::size_t clientID, const t_message &msg);
         void HandleMode(std::size_t clientID, const t_message &msg);
+        //helper funcs
         void tryFinishRegistration(std::size_t clientID);
-
+        void sendToTarget(std::size_t clientID, const t_message &msg, bool isNotice);
     public: 
         Dispatch(const std::string &pass, ClientService &clients, ChannelService &channels, MessagingService &messaging);
         ~Dispatch();

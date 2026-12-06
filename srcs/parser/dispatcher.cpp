@@ -174,7 +174,76 @@ void Dispatch::HandleQuit(std::size_t clientID, const t_message &msg)
     _disconnectClient = true;
 }
 
+void Dispatch::sendToTarget(std::size_t clientID, const t_message &msg, bool isNotice)
+{
+    Client &sender = clientService.getClientByID(clientID);
+    std::string senderNick = sender.getNickName();
 
+    if (msg.param.empty() || msg.param[0].empty())
+    {
+        if (!isNotice)
+            messagingService.notify(clientID, clientID, ":ircserv 411 " + senderNick + " :No recipient given (" + msg.command + ")\r\n");
+        return;
+    }
+    std::string text;
+    if (!msg.trail.empty())
+        text = msg.trail;
+    else if (msg.param.size() > 1)
+        text = msg.param[1];
+    if (text.empty())
+    {
+        if (!isNotice)
+            messagingService.notify(clientID, clientID, ":ircserv 412 " + senderNick + " :No text to send\r\n");
+        return;
+    }
+    std::string cmd;
+    if (isNotice)
+        cmd = "NOTICE";
+    else
+        cmd = "PRIVMSG";
+    std::string target = msg.param[0];
+    std::string payload = ":" + senderNick + "!" + sender.getUserName() + "@" + sender.getHostName() + " " + cmd + " " + target + " :" + text + "\r\n";
+    if (target[0] == '#' || target[0] == '&')
+    {
+        std::size_t chanID = channelService.getChannelID(target);
+        if (chanID == 0)
+        {
+            if (!isNotice)
+                messagingService.notify(clientID, clientID, ":ircserv 403 " + senderNick + " " + target + " :No such channel\r\n");
+            return;
+        }
+        if (!channelService.isSubscribed(chanID, clientID))
+        {
+            if (!isNotice)
+                messagingService.notify(clientID, clientID, ":ircserv 404 " + senderNick + " " + target + " :Cannot send to channel\r\n");
+            return;
+        }
+        messagingService.broadcast(clientID, chanID, payload);
+    }
+    else
+    {
+        std::size_t targetID = 0;
+        if (!clientService.getClientIDByNick(target, targetID))
+        {
+            if (!isNotice)
+                messagingService.notify(clientID, clientID, ":ircserv 401 " + senderNick + " " + target + " :No such nick/channel\r\n");
+            return;
+        }
+        messagingService.notify(clientID, targetID, payload);
+    }
+}
+
+
+
+void Dispatch::HandlePrivmsg(std::size_t clientID, const t_message &msg)
+{
+    sendToTarget(clientID, msg, false);
+}
+
+void Dispatch::HandleNotice(std::size_t clientID, const t_message &msg)
+{
+    sendToTarget(clientID, msg, true);
+}
 
 
 static bool isPreRegCommand(const std::string &msg)
