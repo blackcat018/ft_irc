@@ -35,22 +35,21 @@ bool                Client::isSigned(void) const {return this->signup;}
 
 static bool isSpecialChar(char c)
 {
-    return(c == '\\' || c == '[' 
-            || c == ']' || c == '`' 
-            || c == '_' || c == '^' 
-            || c == '{' || c == '|'
-            || c == '}');
+    return (c == '\\' || c == '[' || c == ']'
+            || c == '`' || c == '_' || c == '^'
+            || c == '{' || c == '|' || c == '}');
 }
 
 void Client::validateNickName(const std::string& nick) const
 {
-    if(nick.empty() || nick.length() > Config::USER_NICKNAME_LIMIT)
+    if (nick.empty() || nick.length() > Config::USER_NICKNAME_LIMIT)
         throw Exception("Nickname is too long!");
-    if(!std::isalpha(static_cast<unsigned char>(nick[0])) && !isSpecialChar(nick[0]))
+    if (!std::isalpha(static_cast<unsigned char>(nick[0])) && !isSpecialChar(nick[0]))
         throw Exception("Erroneous nickname");
-    for(size_t i = 1; i < nick.length(); i++)
+    for (size_t i = 1; i < nick.length(); i++)
     {
-        if(!std::isalnum(static_cast<unsigned char>(nick[i])) && !isSpecialChar(nick[0]))
+        if (!std::isalnum(static_cast<unsigned char>(nick[i]))
+            && !isSpecialChar(nick[i]) && nick[i] != '-')
             throw Exception("Erroneous nickname");
     }
 }
