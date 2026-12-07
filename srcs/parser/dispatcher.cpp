@@ -16,7 +16,7 @@ Dispatch::Dispatch(const std::string &pass, ClientService &clients, ChannelServi
     _handlers["KICK"] = &Dispatch::HandleKick;
     _handlers["TOPIC"] = &Dispatch::HandleTopic;
     _handlers["INVITE"] = &Dispatch::HandleInvite;
-    // _handlers["MODE"] = &Dispatch::HandleMode;
+    _handlers["MODE"] = &Dispatch::HandleMode;
 }
 
 Dispatch::~Dispatch(){}
@@ -536,6 +536,218 @@ void Dispatch::HandleKick(std::size_t clientID, const t_message &msg)
     }
 }
 
+// void Dispatch::HandleMode(std::size_t clientID, const t_message &msg)
+// {
+//     Client &client = clientService.getClientByID(clientID);
+//     std::string nick = client.getNickName();
+
+//     if(msg.param.empty() || msg.param[0].empty())
+//     {
+//         messagingService.notify(clientID,clientID,":ircserv 461 " + nick + " MODE :Not enough parameters\r\n");
+//         return;
+//     }
+//     if(msg.param[0][0] != '#' && msg.param[0][0] != '&')
+//     {
+//         if(msg.param[0] == nick)
+//             return;
+//         messagingService.notify(clientID,clientID,":ircserv 403 " + nick + " " + msg.param[0] + " :No such channel\r\n");
+//         return;
+//     }
+//     std::size_t chanID = channelService.getChannelID(msg.param[0]);
+//     if(chanID == 0)
+//     {
+//         messagingService.notify(clientID, clientID, ":ircserv 403 " + nick + " " + msg.param[0] + " :No such channel\r\n");
+//         return;
+//     }
+//     if(!channelService.isSubscribed(chanID, clientID))
+//     {
+//         messagingService.notify(clientID,clientID,":ircserv 442 " + nick + " " + msg.param[0] + " :You're not on that channel\r\n");
+//         return;
+//     }
+
+//     Channel &chan = channelService.getChannelByID(chanID);
+
+//     if(msg.param.size() == 1)
+//     {
+//         std::string rawModes = chan.getChannelModes();
+//         std::string activeModes = "+" + rawModes;
+//         std::string modeArgs;
+
+//         for (std::size_t i = 0; i < rawModes.size(); ++i)
+//         {
+//             if (rawModes[i] == 'k')
+//                 modeArgs += " " + chan.getChannelKey();
+//             else if (rawModes[i] == 'l')
+//             {
+//                 std::ostringstream oss;
+//                 oss << chan.getChannelLimit();
+//                 modeArgs += " " + oss.str();
+//             }
+//         }
+//         messagingService.notify(clientID, clientID, ":ircserv 324 " + nick + " " + msg.param[0] + " " + activeModes + modeArgs + "\r\n");
+//         return;
+//     }
+
+//     if (!channelService.isModerator(chanID, clientID))
+//     {
+//         messagingService.notify(clientID, clientID, ":ircserv 482 " + nick + " " + msg.param[0] + " :You're not channel operator\r\n");
+//         return;
+//     }
+
+//     bool adding = true;
+//     std::size_t argIdx = 2;
+//     std::string appliedModes;
+//     std::string appliedArgs;
+// for (std::size_t i = 0; i < msg.param[1].size(); ++i)
+//     {
+//         char c = msg.param[1][i];
+//         if (c == '+' || c == '-')
+//         {
+//             adding = (c == '+');
+//             continue;
+//         }
+
+//         std::string modes = chan.getChannelModes();
+//         switch (c)
+//         {
+//             case 'i':
+//             case 't':
+//             {
+//                 if (adding)
+//                 {
+//                     if (modes.find(c) == std::string::npos)
+//                     {
+//                         modes.push_back(c);
+//                         chan.setChannelModes(modes);
+//                     }
+//                     appliedModes += std::string("+") + c;
+//                 }
+//                 else
+//                 {
+//                     std::size_t pos = modes.find(c);
+//                     if (pos != std::string::npos)
+//                     {
+//                         modes.erase(pos, 1);
+//                         chan.setChannelModes(modes);
+//                     }
+//                     appliedModes += std::string("-") + c;
+//                 }
+//                 break;
+//             }
+//             case 'k':
+//             {
+//                 if (adding)
+//                 {
+//                     if (argIdx >= msg.param.size() || msg.param[argIdx].empty())
+//                     {
+//                         messagingService.notify(clientID, clientID, ":ircserv 461 " + nick + " MODE :Not enough parameters\r\n");
+//                         break;
+//                     }
+//                     std::string newKey = msg.param[argIdx++];
+//                     chan.setChannelKey(newKey);
+//                     if (modes.find('k') == std::string::npos)
+//                     {
+//                         modes.push_back('k');
+//                         chan.setChannelModes(modes);
+//                     }
+//                     appliedModes += "+k";
+//                     appliedArgs += " " + newKey;
+//                 }
+//                 else
+//                 {
+//                     if (argIdx < msg.param.size())
+//                         argIdx++;
+//                     std::size_t pos = modes.find('k');
+//                     if (pos != std::string::npos)
+//                     {
+//                         modes.erase(pos, 1);
+//                         chan.setChannelModes(modes);
+//                     }
+//                     chan.setChannelKey("");
+//                     appliedModes += "-k";
+//                 }
+//                 break;
+//             }
+//             case 'l':
+//             {
+//                 if (adding)
+//                 {
+//                     if (argIdx >= msg.param.size() || msg.param[argIdx].empty())
+//                     {
+//                         messagingService.notify(clientID, clientID, ":ircserv 461 " + nick + " MODE :Not enough parameters\r\n");
+//                         break;
+//                     }
+//                     std::string limitStr = msg.param[argIdx++];
+//                     char *endPtr = NULL;
+//                     long limitVal = std::strtol(limitStr.c_str(), &endPtr, 10);
+//                     if (*endPtr != '\0' || limitVal <= 0)
+//                         break;
+//                     chan.setChannelLimit(static_cast<std::size_t>(limitVal));
+//                     if (modes.find('l') == std::string::npos)
+//                     {
+//                         modes.push_back('l');
+//                         chan.setChannelModes(modes);
+//                     }
+//                     appliedModes += "+l";
+//                     appliedArgs += " " + limitStr;
+//                 }
+//                 else
+//                 {
+//                     std::size_t pos = modes.find('l');
+//                     if (pos != std::string::npos)
+//                     {
+//                         modes.erase(pos, 1);
+//                         chan.setChannelModes(modes);
+//                     }
+//                     chan.setChannelLimit(0);
+//                     appliedModes += "-l";
+//                 }
+//                 break;
+//             }
+//             case 'o':
+//             {
+//                 if (argIdx >= msg.param.size() || msg.param[argIdx].empty())
+//                 {
+//                     messagingService.notify(clientID, clientID, ":ircserv 461 " + nick + " MODE :Not enough parameters\r\n");
+//                     break;
+//                 }
+//                 std::string targetNick = msg.param[argIdx++];
+//                 std::size_t targetID = 0;
+//                 if (!clientService.getClientIDByNick(targetNick, targetID))
+//                 {
+//                     messagingService.notify(clientID, clientID, ":ircserv 401 " + nick + " " + targetNick + " :No such nick/channel\r\n");
+//                     break;
+//                 }
+//                 if (!channelService.isSubscribed(chanID, targetID))
+//                 {
+//                     messagingService.notify(clientID, clientID, ":ircserv 441 " + nick + " " + targetNick + " " + msg.param[0] + " :They aren't on that channel\r\n");
+//                     break;
+//                 }
+//                 if (adding)
+//                 {
+//                     channelService.addModerator(chanID, targetID);
+//                     appliedModes += "+o";
+//                 }
+//                 else
+//                 {
+//                     channelService.removeModerator(chanID, targetID);
+//                     appliedModes += "-o";
+//                 }
+//                 appliedArgs += " " + targetNick;
+//                 break;
+//             }
+//             default:
+//                 messagingService.notify(clientID, clientID, ":ircserv 472 " + nick + " " + std::string(1, c) + " :is unknown mode char to me\r\n");
+//                 break;
+//         }
+//     }
+//     if (!appliedModes.empty())
+//     {
+//         std::string modeMsg = ":" + nick + "!" + client.getUserName() + "@" + client.getHostName() + " MODE " + msg.param[0] + " " + appliedModes + appliedArgs + "\r\n";
+//         messagingService.notify(clientID, clientID, modeMsg);
+//         messagingService.broadcast(clientID, chanID, modeMsg);
+//     }
+// }
 
 static bool isPreRegCommand(const std::string &msg)
 {

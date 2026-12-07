@@ -13,6 +13,30 @@
 #include <string>
 #include <map>
 #include <vector>
+#include <sstream>
+#include <cstdlib>
+
+struct t_modeCtx
+{
+    std::size_t         clientID;
+    std::size_t         chanID;
+    std::string         nick;
+    const t_message     &msg;
+    Channel             &chan;
+    ChannelService      &channels;
+    ClientService       &clients;
+    MessagingService    &messaging;
+    bool                adding;
+    std::size_t         argIdx;
+    std::string         appliedModes;
+    std::string         appliedArgs;
+
+    t_modeCtx(std::size_t cid, std::size_t chid, const std::string &n,
+              const t_message &m, Channel &ch, ChannelService &chs,
+              ClientService &cls, MessagingService &ms)
+        : clientID(cid), chanID(chid), nick(n), msg(m), chan(ch),
+          channels(chs), clients(cls), messaging(ms), adding(true), argIdx(2) {}
+};
 
 class Dispatch
 {
@@ -48,7 +72,7 @@ class Dispatch
         void HandleKick(std::size_t clientID, const t_message &msg);
         void HandleTopic(std::size_t clientID, const t_message &msg);
         void HandleInvite(std::size_t clientID, const t_message &msg);
-        // void HandleMode(std::size_t clientID, const t_message &msg);
+        void HandleMode(std::size_t clientID, const t_message &msg);
         //helper funcs
         void tryFinishRegistration(std::size_t clientID);
         void sendToTarget(std::size_t clientID, const t_message &msg, bool isNotice);

@@ -65,7 +65,8 @@ MAIN =	srcs/server_channels/main.cpp \
 		srcs/server_channels/Messenger.cpp \
 		srcs/server_channels/ChatController.cpp \
 		srcs/parser/parser.cpp \
-		srcs/parser/dispatcher.cpp
+		srcs/parser/dispatcher.cpp \
+		srcs/parser/Modes.cpp
 
 SRCS = $(MAIN)
 

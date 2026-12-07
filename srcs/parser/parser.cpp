@@ -64,7 +64,7 @@ t_message parser::ParseLine(const std::string &line)
         {       
             while(i < line.size() && line[i] != ' ')
             {
-                prm.push_back(std::toupper(static_cast<unsigned char>(line[i])));
+                prm.push_back(((line[i])));
                 i++;
             }
         }
