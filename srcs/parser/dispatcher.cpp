@@ -132,6 +132,17 @@ void Dispatch::HandleUser(std::size_t clientID, const t_message &msg)
 {
     Client &client = clientService.getClientByID(clientID);
     std::string target = getTarget(client);
+    // if (client.isRegistered())
+    // {
+    //     messagingService.notify(clientID, clientID, ":ircserv 462 " + client.getNickName() + " :You may not reregister\r\n");
+    //     return;
+    // }
+    if (client.isRegistered() || !client.getUserName().empty())
+    {
+        std::string target = client.getNickName().empty() ? "*" : client.getNickName();
+        messagingService.notify(clientID, clientID, ":ircserv 462 " + target + " :You may not reregister\r\n");
+        return;
+    }
     if(!client.isSigned())
     {
         messagingService.notify(clientID,clientID,":ircserv 451 * :You have not registered\r\n");

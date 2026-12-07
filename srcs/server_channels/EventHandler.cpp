@@ -134,10 +134,10 @@ void EventHandler::readHandler(std::size_t cfd)
     {
         std::string buf = bufferingService.getNextRFrame(cfd);
         t_message msg = parser::ParseLine(buf);
-        if(disp.execute(cfd,msg))
+        if (disp.execute(cfd, msg))
         {
             writeHandler(cfd);
-            connectionController.disconnect(cfd);
+            disconnectHandler(cfd);
             return;
         }
     }
