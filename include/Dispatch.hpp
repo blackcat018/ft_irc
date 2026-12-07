@@ -61,6 +61,7 @@ class Dispatch
         void HandleUser(std::size_t clientID, const t_message &msg);
         void HandleQuit(std::size_t clientID, const t_message &msg);
         //keep alive
+        void HandleHelp(std::size_t clientID, const t_message & msg);
         void HandlePing(std::size_t clientID, const t_message &msg);
         //messaging
         void HandlePrivmsg(std::size_t clientID, const t_message &msg);

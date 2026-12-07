@@ -93,7 +93,12 @@ static void applyLimitMode(t_modeCtx &ctx)
         std::string limitStr = ctx.msg.param[ctx.argIdx++];
         char *endPtr = NULL;
         long limitVal = std::strtol(limitStr.c_str(), &endPtr, 10);
-        if (*endPtr != '\0' || limitVal <= 0)
+        if (*endPtr != '\0')
+        {
+            ctx.messaging.notify(ctx.clientID, ctx.clientID, ":ircserv 461 " + ctx.nick + " MODE :Invalid limit parameter\r\n");
+            return;
+        }
+        if (limitVal <= 0)
             return;
         ctx.chan.setChannelLimit(static_cast<std::size_t>(limitVal));
         if (modes.find('l') == std::string::npos)

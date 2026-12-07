@@ -17,6 +17,7 @@ Dispatch::Dispatch(const std::string &pass, ClientService &clients, ChannelServi
     _handlers["TOPIC"] = &Dispatch::HandleTopic;
     _handlers["INVITE"] = &Dispatch::HandleInvite;
     _handlers["MODE"] = &Dispatch::HandleMode;
+    _handlers["HELP"] = &Dispatch::HandleHelp;
 }
 
 Dispatch::~Dispatch(){}
@@ -31,6 +32,16 @@ std::string Dispatch::getTarget(const Client& client) const
     else
         target = client.getNickName();
     return target;
+}
+
+void Dispatch::HandleHelp(std::size_t clientID, const t_message &msg)
+{
+    (void)msg;
+    std::string nick = clientService.getClientByID(clientID).getNickName();
+    if (nick.empty())
+        nick = "*";
+    messagingService.notify(clientID, clientID, ":ircserv NOTICE " + nick
+        + " :Available commands: PASS NICK USER PING PONG QUIT JOIN PART TOPIC INVITE KICK MODE PRIVMSG NOTICE HELP\r\n");
 }
 
 void Dispatch::HandleCap(std::size_t clientID, const t_message &msg)
@@ -74,6 +85,9 @@ void Dispatch::tryFinishRegistration(std::size_t clientID)
     {
         client.doRegister();
         messagingService.notify(clientID,clientID,":ircserv 001 " + client.getNickName() + " :" + Config::WELCOME_MESSAGE + "\r\n");
+        messagingService.notify(clientID,clientID,":ircserv 002 <nick> :Your host is ircserv, running version 1.0\r\n");
+        messagingService.notify(clientID,clientID,":ircserv 003 <nick> :This server was created today\r\n");
+        messagingService.notify(clientID,clientID,":ircserv 004 <nick> ircserv 1.0 o itkol\r\n");
     }
 }
 
@@ -123,9 +137,9 @@ void Dispatch::HandleUser(std::size_t clientID, const t_message &msg)
         messagingService.notify(clientID,clientID,":ircserv 451 * :You have not registered\r\n");
         return;
     }
-    if(client.isRegistered())
+    if (client.isRegistered())
     {
-        messagingService.notify(clientID,clientID,":ircserv 462 " + target + " :You may not reregister\r\n");
+        messagingService.notify(clientID, clientID, ":ircserv 462 " + client.getNickName() + " :You may not reregister\r\n");
         return;
     }
     if(!((msg.param.size() >= 3 && !msg.trail.empty()) || msg.param.size() >= 4))
@@ -147,7 +161,7 @@ void Dispatch::HandlePing(std::size_t clientID, const t_message &msg)
     std::string target = getTarget(client);
     if((msg.param.empty() || msg.param[0].empty()) && msg.trail.empty())
     {
-        messagingService.notify(clientID,clientID,":ircserv 409 " + target + " :No origin specified\r\n");
+        messagingService.notify(clientID,clientID,":ircserv PONG ircserv\r\n");
         return;
     }
     std::string token;
@@ -297,15 +311,20 @@ void Dispatch::HandleJoin(std::size_t clientID, const t_message &msg)
         keys = split(msg.param[1],',');
     for(size_t i = 0; i<chans.size();i++)
     {
-        if(!validateChan(chans[i]))
+        if (chans[i][0] != '#' && chans[i][0] != '&')
         {
-            messagingService.notify(clientID,clientID,":ircserv 403 " + nick + " " + chans[i] + " :No such channel\r\n");
+            messagingService.notify(clientID, clientID, ":ircserv 476 " + nick + " " + chans[i] + " :Bad Channel Mask\r\n");
+            continue;
+        }
+        if (!validateChan(chans[i]))
+        {
+            messagingService.notify(clientID, clientID, ":ircserv 403 " + nick + " " + chans[i] + " :No such channel\r\n");
             continue;
         }
         std::size_t chanID = channelService.getChannelID(chans[i]);
         if (chanID == 0)
         {
-            channelService.addChannel(chans[i], "Welcome to " + chans[i], clientID);
+            channelService.addChannel(chans[i], "", clientID);
             chanID = channelService.getChannelID(chans[i]);
         }
         else
@@ -314,7 +333,7 @@ void Dispatch::HandleJoin(std::size_t clientID, const t_message &msg)
                 continue;
             Channel &channy = channelService.getChannelByID(chanID);
             std::string key = (i < keys.size()) ? keys[i] : "";
-            const std::string &modes = channy.getChannelModes();//TODO completer the modes later on!
+            const std::string &modes = channy.getChannelModes();
             if(modes.find('i') != std::string::npos && !channelService.isInvited(chanID, clientID))
             {
                 messagingService.notify(clientID,clientID,":ircserv 473 " + nick + " " + chans[i] + " :Cannot join channel (+i)\r\n");

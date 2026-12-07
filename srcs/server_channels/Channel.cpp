@@ -3,6 +3,7 @@
 #include "Validator.hpp"
 #include "Config.hpp"
 
+
 Channel::Channel(const std::string& name, const std::string& topic, const std::string& key, std::size_t limit, const std::string& modes):
 name(name),
 topic(topic),
@@ -11,10 +12,9 @@ limit(limit),
 modes(modes)
 {
     Validator::validateChannelName(name);
-    Validator::validateChannelTopic(topic);
+    if (!topic.empty())
+        Validator::validateChannelTopic(topic);
 }
-
-
 
 Channel::Channel(const std::string& name, const std::string& topic):
 name(name),
@@ -24,8 +24,8 @@ limit(Config::CHANNEL_DEFAULT_SUBSCRIBERS_LIMIT),
 modes(Config::CHANNEL_DEFAULT_MODES)
 {
     Validator::validateChannelName(name);
-    Validator::validateChannelTopic(topic);
-
+    if (!topic.empty())
+        Validator::validateChannelTopic(topic);
 }
 
 Channel::~Channel(){}
@@ -46,7 +46,8 @@ void Channel::setChannelName(const std::string& newname)
 }
 void Channel::setChannelTopic(const std::string& newtopic)
 {
-    Validator::validateChannelTopic(newtopic);
+    if (!newtopic.empty())
+        Validator::validateChannelTopic(newtopic);
     this->topic = newtopic;
 }
 void Channel::setChannelKey(const std::string& newkey)

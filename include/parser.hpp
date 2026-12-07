@@ -23,8 +23,6 @@ class parser
         parser& operator=(const parser& op);
     public:
         ~parser();
-        //msg extraction
-        std::vector<std::string> ExtractLines(std::string& buffer);
         //parser
         static t_message ParseLine(const std::string& buffer);
 };
