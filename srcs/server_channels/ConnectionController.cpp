@@ -56,28 +56,20 @@ void ConnectionController::connect(std::size_t sfd)
 
 
 
+#include <unistd.h>
+
 void ConnectionController::disconnect(std::size_t cfd)
 {
+    ::close(static_cast<int>(cfd));
+
     if (channelService.unSubscribeAll(cfd))
-    {
         Logger::getInstance().debug("{disconnection} : client unsubscribed all channels.");
-        if (clientService.removeClient(cfd))
-        {
-            Logger::getInstance().debug("{disconnection} : client has been removed.");
-            if (connectionService.removeConnection(cfd))
-            {
-                Logger::getInstance().debug("{disconnection} : connection has been closed.");
-                if (bufferingService.destroyBuffering(cfd))
-                {        
-                    Logger::getInstance().debug("{disconnection} : buffer memory has been destroyed.");        
-                    if (pollfdManager.ignore(cfd))
-                        Logger::getInstance().info("{disconnection} : connection has been closed.");
-                }else
-                    Logger::getInstance().warn("{disconnection} : Faild to remove buffer.");
-            }else
-                Logger::getInstance().warn("{disconnection} : Faild to remove connection.");
-        }
-        else
-            Logger::getInstance().warn("{disconnection} : Faild to remove client.");
-    }
+    if (clientService.removeClient(cfd))
+        Logger::getInstance().debug("{disconnection} : client has been removed.");
+    if (connectionService.removeConnection(cfd))
+        Logger::getInstance().debug("{disconnection} : connection has been removed.");
+    if (bufferingService.destroyBuffering(cfd))
+        Logger::getInstance().debug("{disconnection} : buffer memory has been destroyed.");
+    if (pollfdManager.ignore(cfd))
+        Logger::getInstance().info("{disconnection} : pollfd removed.");
 }

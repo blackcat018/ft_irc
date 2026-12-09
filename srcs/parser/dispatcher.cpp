@@ -84,10 +84,10 @@ void Dispatch::tryFinishRegistration(std::size_t clientID)
     if(client.isSigned() && !client.isRegistered() && !client.getNickName().empty() && !client.getUserName().empty())
     {
         client.doRegister();
-        messagingService.notify(clientID,clientID,":ircserv 001 " + client.getNickName() + " :" + Config::WELCOME_MESSAGE + "\r\n");
-        messagingService.notify(clientID,clientID,":ircserv 002 <nick> :Your host is ircserv, running version 1.0\r\n");
-        messagingService.notify(clientID,clientID,":ircserv 003 <nick> :This server was created today\r\n");
-        messagingService.notify(clientID,clientID,":ircserv 004 <nick> ircserv 1.0 o itkol\r\n");
+        messagingService.notify(clientID,clientID,":ircserv 001 " + client.getNickName() + " :" + Config::WELCOME_MESSAGE);
+        messagingService.notify(clientID, clientID, ":ircserv 002 " + client.getNickName() + " :Your host is ircserv, running version 1.0\r\n");
+        messagingService.notify(clientID, clientID, ":ircserv 003 " + client.getNickName() + " :This server was created today\r\n");
+        messagingService.notify(clientID, clientID, ":ircserv 004 " + client.getNickName() + " ircserv 1.0 o itkol\r\n");;
     }
 }
 
@@ -286,6 +286,7 @@ static std::vector<std::string> split(const std::string& str, char delim)
     res.push_back(str.substr(start));
     return res;
 }
+//JOIN #chan,#Chna2
 
 static bool validateChan(const std::string& name)
 {
